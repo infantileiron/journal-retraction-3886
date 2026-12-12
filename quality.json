@@ -117,6 +117,40 @@
         "tests/test_domain.py::JournalTests.test_terminal_retraction_cannot_be_superseded_by_erratum",
         "tests/test_domain.py::JournalTests.test_damaged_issue_filter_rejected"
       ]
+    },
+    {
+      "name": "清样留白签、签发单与印次",
+      "paths": [
+        "app/proofs.py",
+        "app/domain/proof.py",
+        "app/schema.py",
+        "app/db.py"
+      ],
+      "tests": [
+        "tests/test_proof.py::SlipRuleTests.test_unregistered_doi_is_verifiable_blank",
+        "tests/test_proof.py::SlipRuleTests.test_registered_missing_volume_is_undecidable",
+        "tests/test_proof.py::SlipRuleTests.test_arrived_volume_returns_slip_for_correction",
+        "tests/test_proof.py::SlipRuleTests.test_summaries_keep_returned_out_of_both_counts",
+        "tests/test_proof.py::SlipRuleTests.test_invalid_and_duplicate_doi_rejected",
+        "tests/test_proof.py::SlipRuleTests.test_arrived_volume_on_unregistered_slip_rejected",
+        "tests/test_proof.py::SlipRuleTests.test_print_opinion_must_be_one_of_two_wordings",
+        "tests/test_proof.py::ProofSheetTests.test_sixteen_slip_sheet_counts_seven_and_lists_nine_pending",
+        "tests/test_proof.py::ProofSheetTests.test_other_papers_missing_volumes_do_not_block_verified_slips",
+        "tests/test_proof.py::ProofSheetTests.test_volume_arrival_moves_one_pending_to_returned_and_raises_version",
+        "tests/test_proof.py::ProofSheetTests.test_double_arrival_and_unknown_doi_are_rejected",
+        "tests/test_proof.py::ProofSheetTests.test_sheet_is_immutable_snapshot_of_its_proof_version",
+        "tests/test_proof.py::ProofSheetTests.test_stale_sheet_submit_reports_expired_seal_and_adds_no_print_run",
+        "tests/test_proof.py::ProofSheetTests.test_successful_submit_creates_one_run_and_replay_does_not_add_another",
+        "tests/test_proof.py::ProofSheetTests.test_replay_key_cannot_be_reused_for_another_sheet",
+        "tests/test_proof.py::ProofSheetTests.test_editor_can_issue_sheet_but_cannot_send_to_print",
+        "tests/test_proof.py::ProofSheetTests.test_invalid_opinion_rejected",
+        "tests/test_proof.py::ProofSheetTests.test_full_batch_thirty_two_each_then_one_arrival",
+        "tests/test_proof.py::ProofPerformanceTests.test_forty_concurrent_verifications_38th_under_100ms",
+        "tests/test_proof.py::ProofPerformanceTests.test_concurrent_print_submits_with_same_key_share_one_run",
+        "tests/test_proof.py::ProofPerformanceTests.test_stale_sheet_under_concurrent_arrival_blocks_without_new_run",
+        "tests/test_proof.py::SchemaMigrationTests.test_version_one_database_gains_proof_tables_on_open",
+        "tests/test_proof.py::PermissionMapTests.test_print_permission_only_for_publisher"
+      ]
     }
   ],
   "pitfalls": [
@@ -155,6 +189,14 @@
     {
       "risk": "游标翻页期间的新变化打乱当前批次复核",
       "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+    },
+    {
+      "risk": "清样补卷后拿旧签发单交印会误印过期版本，或失败重试虚增印次",
+      "test": "tests/test_proof.py::ProofSheetTests.test_stale_sheet_submit_reports_expired_seal_and_adds_no_print_run"
+    },
+    {
+      "risk": "换版预演把公报缺卷的待查签也算成已核留白",
+      "test": "tests/test_proof.py::ProofSheetTests.test_sixteen_slip_sheet_counts_seven_and_lists_nine_pending"
     }
   ]
 }

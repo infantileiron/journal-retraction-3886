@@ -55,6 +55,12 @@ def dispatch_get(service, actor, path, query):
         return {"events": service.events(actor, query_integer(query, "after", 0))}
     if path == "/v1/measurements":
         return service.measurements(actor, query_integer(query, "generation"))
+    if path == "/v1/proof/batches" and "batch_id" in query:
+        return service.proof_view(actor, query["batch_id"])
+    if path == "/v1/proof/sheets" and "sheet_id" in query:
+        return service.proof_sheet_view(actor, query["sheet_id"])
+    if path == "/v1/proof/print-runs" and "batch_id" in query:
+        return service.proof_runs(actor, query["batch_id"])
     raise Missing("No such endpoint")
 
 
@@ -65,6 +71,14 @@ def dispatch_post(service, actor, path, payload, key):
         return service.preview(actor, payload)
     if path == "/v1/feedback":
         return service.add_feedback(actor, payload)
+    if path == "/v1/proof/batches":
+        return service.proof_batch(actor, payload)
+    if path == "/v1/proof/arrive-volume":
+        return service.proof_arrive(actor, payload.get("batch_id"), payload.get("doi"))
+    if path == "/v1/proof/sheets":
+        return service.proof_sheet(actor, payload)
+    if path == "/v1/proof/print":
+        return service.proof_print(actor, payload.get("sheet_id"), key)
     commands = {"ingest", "stage", "publish", "rollback", "operate"}
     prefix = "/v1/"
     if path.startswith(prefix) and path[len(prefix):] in commands:

@@ -58,6 +58,14 @@ def command_handler(args, service, actor):
         return service.preview(actor, body)
     if command == "feedback":
         return service.add_feedback(actor, body)
+    if command == "proof-batch":
+        return service.proof_batch(actor, body)
+    if command == "proof-sheet":
+        return service.proof_sheet(actor, body)
+    if command == "proof-arrive":
+        return service.proof_arrive(actor, body.get("batch_id"), body.get("doi"))
+    if command == "proof-print":
+        return service.proof_print(actor, body.get("sheet_id"), args.key)
     return service.edit(actor, command, body, args.key)
 
 

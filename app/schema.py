@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -54,6 +54,49 @@ CREATE TABLE IF NOT EXISTS journal (
     generation INTEGER,
     details TEXT NOT NULL,
     created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS proof_batches (
+    batch_id TEXT PRIMARY KEY,
+    version INTEGER NOT NULL,
+    proof_digest TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS proof_slips (
+    batch_id TEXT NOT NULL REFERENCES proof_batches(batch_id),
+    doi TEXT NOT NULL,
+    sequence INTEGER NOT NULL,
+    registered INTEGER NOT NULL CHECK(registered IN (0,1)),
+    volume_arrived INTEGER NOT NULL CHECK(volume_arrived IN (0,1)),
+    version INTEGER NOT NULL,
+    PRIMARY KEY (batch_id, doi, version)
+);
+CREATE TABLE IF NOT EXISTS proof_sheets (
+    sheet_id TEXT PRIMARY KEY,
+    batch_id TEXT NOT NULL REFERENCES proof_batches(batch_id),
+    version INTEGER NOT NULL,
+    proof_digest TEXT NOT NULL,
+    print_opinion TEXT NOT NULL CHECK(print_opinion IN ('本期付印','等卷合印')),
+    verified_count INTEGER NOT NULL,
+    pending_dois TEXT NOT NULL,
+    returned_dois TEXT NOT NULL,
+    total INTEGER NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS print_runs (
+    run_no INTEGER PRIMARY KEY AUTOINCREMENT,
+    batch_id TEXT NOT NULL,
+    sheet_id TEXT NOT NULL,
+    proof_digest TEXT NOT NULL,
+    print_opinion TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE TABLE IF NOT EXISTS print_requests (
+    actor TEXT NOT NULL,
+    key TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    run_no INTEGER NOT NULL REFERENCES print_runs(run_no),
+    PRIMARY KEY (actor, key)
 );
 CREATE TABLE IF NOT EXISTS requests (
     actor TEXT NOT NULL,

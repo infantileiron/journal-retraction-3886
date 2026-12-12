@@ -1,4 +1,4 @@
-from app import deltas, feedback, inventory, journal, observability, policies, release_checks, releases
+from app import deltas, feedback, inventory, journal, observability, policies, proofs, release_checks, releases
 from app.access import Actor
 from app.db import Store
 from app.domain.contracts import COMMANDS, DEMOS, OTHER_POLICY, POLICY, PROFILE, RECORDS
@@ -75,6 +75,42 @@ class CatalogService:
         actor.require("feedback")
         with self.store.transaction(write=True) as db:
             return feedback.record(db, actor.name, payload)
+
+    def _proof_write(self, actor, operation, write=True):
+        actor.require("proof")
+        with self.store.transaction(write=write) as db:
+            try:
+                return operation(db)
+            except (ValueError, TypeError) as error:
+                raise BusinessError(str(error)[:300]) from error
+
+    def proof_batch(self, actor, payload):
+        return self._proof_write(actor, lambda db: proofs.create_batch(db, actor, payload))
+
+    def proof_arrive(self, actor, batch_id, doi):
+        return self._proof_write(actor, lambda db: proofs.arrive_volume(db, actor, batch_id, doi))
+
+    def proof_sheet(self, actor, payload):
+        return self._proof_write(actor, lambda db: proofs.issue_sheet(db, actor, payload))
+
+    def proof_view(self, actor, batch_id):
+        return self._proof_write(actor, lambda db: proofs.get_batch(db, batch_id), write=False)
+
+    def proof_sheet_view(self, actor, sheet_id):
+        return self._proof_write(actor, lambda db: proofs.get_sheet(db, sheet_id), write=False)
+
+    def proof_print(self, actor, sheet_id, key):
+        actor.require("print")
+        with self.store.transaction(write=True) as db:
+            try:
+                return proofs.submit_print(db, actor, sheet_id, key)
+            except (ValueError, TypeError) as error:
+                raise BusinessError(str(error)[:300]) from error
+
+    def proof_runs(self, actor, batch_id):
+        actor.require("print")
+        with self.store.transaction() as db:
+            return {"print_runs": proofs.list_print_runs(db, batch_id)}
 
     def edit(self, actor, action, body, key):
         actor.require("publish" if action in {"publish", "rollback"} else
